@@ -13,7 +13,7 @@
 
   // Build an email with the visitor's answers, so the reply can start from
   // their actual gaps. The visitor sees the text and sends it themselves.
-  function mailHref(list, no) {
+  function answersText(list, no) {
     var lines = questions.map(function (q, i) {
       var text = q.querySelector(".q-text").textContent;
       var answer = list[i] === "nej" ? "NEJ" : "Ja";
@@ -31,10 +31,17 @@
       "Telefon:",
       "Bästa tid att nå mig:"
     ].join("\n");
-    var subject = "Självtest – " + no + " nej av " + total;
-    return "mailto:sdbkoll@sdbkoll.se?subject=" + encodeURIComponent(subject) +
-      "&body=" + encodeURIComponent(body);
+    return body;
   }
+
+  function mailHref(list, no) {
+    var subject = "Självtest – " + no + " nej av " + total;
+    // Line breaks as %0D%0A: some mail apps on Windows need CR+LF.
+    var body = encodeURIComponent(answersText(list, no)).replace(/%0A/g, "%0D%0A");
+    return "mailto:sdbkoll@sdbkoll.se?subject=" + encodeURIComponent(subject) + "&body=" + body;
+  }
+
+  var lastText = "";
 
   function answers() {
     return questions.map(function (q) {
@@ -68,7 +75,8 @@
       text.textContent = "Det är lättare att fixa än det låter. Skicka era säkerhetsdatablad, så gör jag en kemikalieförteckning åt er – gratis under testperioden.";
       cta.hidden = false;
     }
-    mailLink.href = mailHref(list, no);
+    if (mailLink) mailLink.href = mailHref(list, no);
+    lastText = answersText(list, no);
     result.hidden = false;
   }
 
@@ -82,6 +90,21 @@
       });
     });
   });
+
+  var copyButton = document.getElementById("copy-answers");
+  if (copyButton) {
+    copyButton.addEventListener("click", function () {
+      function done() {
+        copyButton.textContent = "Kopierat ✓";
+        setTimeout(function () { copyButton.textContent = "Kopiera svaren"; }, 2500);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastText).then(done, function () { window.prompt("Kopiera texten:", lastText); });
+      } else {
+        window.prompt("Kopiera texten:", lastText);
+      }
+    });
+  }
 
   document.getElementById("reset").addEventListener("click", function () {
     questions.forEach(function (q) {
