@@ -9,6 +9,32 @@
   var title = document.getElementById("result-title");
   var text = document.getElementById("result-text");
   var cta = document.getElementById("result-cta");
+  var mailLink = document.getElementById("mail-link");
+
+  // Build an email with the visitor's answers, so the reply can start from
+  // their actual gaps. The visitor sees the text and sends it themselves.
+  function mailHref(list, no) {
+    var lines = questions.map(function (q, i) {
+      var text = q.querySelector(".q-text").textContent;
+      var answer = list[i] === "nej" ? "NEJ" : "Ja";
+      return (i + 1) + ". " + text + " – " + answer;
+    });
+    var body = [
+      "Hej Ammar!",
+      "",
+      "Jag har gjort självtestet på sdbkoll.se och vill veta mer.",
+      "",
+      "Mina svar (" + no + " nej av " + total + "):",
+      lines.join("\n"),
+      "",
+      "Företag:",
+      "Telefon:",
+      "Bästa tid att nå mig:"
+    ].join("\n");
+    var subject = "Självtest – " + no + " nej av " + total;
+    return "mailto:sdbkoll@sdbkoll.se?subject=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body);
+  }
 
   function answers() {
     return questions.map(function (q) {
@@ -42,6 +68,7 @@
       text.textContent = "Det är lättare att fixa än det låter. Skicka era säkerhetsdatablad, så gör jag en kemikalieförteckning åt er – gratis under testperioden.";
       cta.hidden = false;
     }
+    mailLink.href = mailHref(list, no);
     result.hidden = false;
   }
 
